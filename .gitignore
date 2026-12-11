@@ -1,0 +1,14 @@
+
+# Ambiente virtual
+venv/
+
+# Cache do Python
+__pycache__/
+*.py[cod]
+
+# Banco de dados
+*.db
+*.sqlite3
+
+# Arquivos de configuração local
+.env

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico de Tarefas</title>
+</head>
+<body>
+    <h2>Histórico De Tarefas</h2>
+    {% for tarefa in historico %} 
+     <table>
+        <tr>
+            <td>{{ tarefa["titulo"]}}</td>
+            <td>{{ tarefa["status"]}}</td>
+            <td>{{ tarefa["prioridade"]}}</td>
+        </tr>
+    </table>
+    <a href="{{ url_for('detalhes_tarefa_pagina', tarefa_id=tarefa[0]) }}">
+        Ver detalhes
+    </a>
+    {% endfor %}
+    <form action="{{ url_for('listar_tarefas_pagina') }}" method="GET">
+        <button type="submit">Voltar para Tarefas</button>
+    </form>
+</body>
+</html>

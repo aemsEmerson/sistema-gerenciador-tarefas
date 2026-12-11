@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarefas</title>
+</head>
+<body>
+
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensagem in mensagens %}
+            <p class="{{ categoria }}">{{ mensagem }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <h2>Tarefas Pendentes</h2>
+    {% for tarefa in pendentes %}
+    <table>
+        <tr>
+            <td>{{ tarefa["titulo"]}}</td>
+            <td>{{ tarefa["status"]}}</td>
+            <td>{{ tarefa["prioridade"]}}</td>
+        </tr>
+    </table>
+    <form action="/tarefas/{{ tarefa['id']}}/assumir" method="POST">
+        <button type="submit">Assumir</button>
+    </form>
+    <a href="{{ url_for('detalhes_tarefa_pagina', tarefa_id=tarefa['id']) }}">
+        Ver detalhes
+    </a>
+    {% endfor %}
+
+    <h2>Tarefas Em Tratamento</h2>
+    {% for tarefa in em_andamento %}
+    <table>
+        <tr>
+            <td>{{ tarefa["titulo"]}}</td>
+            <td>{{ tarefa["status"]}}</td>
+            <td>{{ tarefa["prioridade"]}}</td>
+        </tr>
+    </table>
+    <form action="/tarefas/{{tarefa['id']}}/mudar_status" method="POST">
+        <input type="hidden" name="status" value="CONCLUÍDO">
+        <button type="submit">Marcar Como Concluída</button>
+    </form>
+    <form action="/observacoes/nova" method="POST">
+        <input type="hidden" name="tarefa_id" value="{{tarefa['id']}}">
+        <input type="text" name="observacao" placeholder="Observação">
+        <input type="hidden" name="origem" value="tarefas">
+
+        <button type="submit">Adicionar Observação</button>
+    </form>
+    <a href="{{ url_for('detalhes_tarefa_pagina', tarefa_id=tarefa['id']) }}">
+        Ver detalhes
+    </a>
+    {% endfor %}
+    
+    <h2>Acesse seu Histórico</h2>
+    <form action="{{ url_for('historico_pagina')}}" method="GET">
+        <button type="submit">Ir para Histórico</button>
+    </form>
+
+    <form action="{{ url_for('fazer_logout') }}" method="POST">
+        <button type="submit">SAIR</button>
+    </form>
+
+</body>
+</html>

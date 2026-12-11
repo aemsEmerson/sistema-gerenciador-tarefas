@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notificações</title>
+</head>
+<body>
+    {% for notificacao in notificacoes %}
+    <div>
+        <p> {{ notificacao["mensagem"]}} </p>
+        <form action="/notificacoes/atualizar" method="POST">
+            <input type="hidden" name="notificacao_id" value="{{notificacao['id']}}">
+            <input type="hidden" name="lida" value="1">
+            <button type="submit">Marcar Como lida</button>
+
+        </form>
+    </div>
+    {% endfor %}
+</body>
+</html>

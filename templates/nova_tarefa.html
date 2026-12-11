@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova Tarefa</title>
+   
+</head>
+<body>
+
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensagem in mensagens %}
+            <p class="{{ categoria }}">{{ mensagem }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <form action="/tarefas/nova" method="POST">
+        <input type="text" name="titulo" placeholder="titulo">
+        <input type="text" name="descricao" placeholder="Descrição">
+        <select name="responsavel_id">
+            <option value="">Deixar em Aberto</option>
+            {% for usuario in usuarios %}
+                 <option value="{{usuario['id']}}">{{usuario['nome']}}</option>
+            {% endfor %}
+        </select>
+        <select name="prioridade">
+            <option value="NORMAL">NORMAL</option>
+            <option value="URGENTE">URGENTE</option>
+        </select>
+        <input type="date" name="prazo" placeholder="Prazo">
+        <button type="submit">Criar Tarefa</button>
+
+    </form>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes Tarefas</title>
+</head>
+<body>
+    <h1>{{ titulo }}</h1>
+
+    <h2>Descrição</h2>
+    <p>{{ descricao }}</p>
+
+    <p><strong>Responsável:</strong> {{ nome_responsavel or "Aguardando Responsável" }}</p>
+    <p><strong>Tarefa Criada por:</strong> {{ nome_criador }}</p>
+    <p><strong>Status:</strong> {{ status }}</p>
+    <p><strong>Prioridade:</strong> {{ prioridade }}</p>
+    <p><strong>Data da Solicitação:</strong> {{ data_solicitacao }}</p>
+    <p><strong>Prazo Conclusão:</strong> {{ prazo or "Não definido" }}</p>
+
+    {% if pode_add_observacao %}
+     <form action="/observacoes/nova" method="POST">
+        <input type="hidden" name="tarefa_id" value="{{tarefa_id}}">
+        <input type="text" name="observacao" placeholder="Observação">
+        <input type="hidden" name="origem" value="detalhes">
+        <button type="submit">Adicionar Observação</button>
+    </form>
+    {% endif %}
+    <h2>Histórico de Observações</h2>
+
+    {% for observacao in observacoes %}
+    <!-- <table>
+        <tr>
+            <td>{{ observacao["observacao"] }}</td>
+            <td>{{ observacao["nome"] }}</td>
+            <td>{{ observacao["data_criacao"] }}</td>
+
+        </tr>
+    </table> -->
+
+    <p><strong>Observação:</strong> {{ observacao["observacao"] }}</p>
+
+    <p><strong>Autor:</strong> {{ observacao["nome"] }}</p> 
+
+    <p><strong>Data:</strong> {{ observacao["data_criacao"] }}</p>
+    
+    
+
+    {% else %}
+    <p>Não existem observações para esta tarefa</p>
+    
+    {% endfor %}
+    <form action="{{ url_for('listar_tarefas_pagina') }}" method="GET">
+        <button type="submit">Voltar para Tarefas</button>
+    </form>
+    <form action="{{ url_for('historico_pagina')}}" method="GET">
+        <button type="submit">Voltar Histórico</button>
+    </form>
+    
+</body>
+</html>
