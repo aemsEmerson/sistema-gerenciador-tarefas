@@ -13,4 +13,4 @@
 
 -- 3. Remoção de usuário de teste
 -- DELETE FROM usuarios
--- WHERE id = ?;
+-- WHERE id = ?;    

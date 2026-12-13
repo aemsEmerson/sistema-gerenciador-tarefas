@@ -190,24 +190,31 @@ def assumir_tarefa(tarefa_id, responsavel_id):
         else:
             raise sqlite3.OperationalError("Erro usuário nao encontrado no Banco")
 
-        titulo_tarefa = cursor_db.execute("""
-            SELECT titulo
+        resultado_tarefa = cursor_db.execute("""
+            SELECT titulo, responsavel_id, status
             FROM tarefas
             WHERE id = ? 
             """, (tarefa_id,))
-        titulo_tarefa = titulo_tarefa.fetchone()
-        if titulo_tarefa:
-            titulo_tarefa = titulo_tarefa[0]
+        resultado_tarefa = resultado_tarefa.fetchone()
+        if resultado_tarefa:
+            titulo_tarefa = resultado_tarefa[0]
+            responsavel_tarefa = resultado_tarefa[1]
+            status_tarefa = resultado_tarefa[2]
         else:
             raise sqlite3.OperationalError("Erro Tarefa nao encontrada no Banco")
+
+        if responsavel_tarefa is not None or status_tarefa != "PENDENTE":
+            raise PermissionError("Erro Permissão negada")
 
         cursor_db.execute("""
             UPDATE tarefas
             SET responsavel_id = ?, status = ?
-            WHERE id = ?
-        """, (responsavel_id, "EM TRATAMENTO", tarefa_id))
+            WHERE id = ? AND responsavel_id IS NULL AND status = ?
+        """, (responsavel_id, "EM TRATAMENTO", tarefa_id, "PENDENTE"))
 
-        
+        if cursor_db.rowcount == 0:
+            raise PermissionError("Erro Nenhuma linha alterada")
+                            
         id_gestor = buscar_id_gestor("GESTOR(A)")
         mensagem = f"""{nome_responsavel}
             Assumiu a tarefa: {titulo_tarefa}
@@ -220,7 +227,7 @@ def assumir_tarefa(tarefa_id, responsavel_id):
             mensagem=mensagem,
             data_criacao=data_criacao)
         conexao.commit()
-    except sqlite3.Error:
+    except (sqlite3.Error, PermissionError):
         conexao.rollback()
         raise
 
@@ -309,10 +316,10 @@ def listar_observacao_tarefa(tarefa_id):
     """,(tarefa_id,)).fetchall()
     return resultado_obs_tarefa
 
-def mudar_status(tarefa_id, status):
+def mudar_status(tarefa_id, status, usuario_id):
     try:
         resultado = cursor_db.execute("""
-            SELECT titulo, responsavel_id
+            SELECT titulo, responsavel_id, status
             FROM tarefas
             WHERE id = ?
             """, (tarefa_id,))
@@ -320,49 +327,53 @@ def mudar_status(tarefa_id, status):
 
         if resultado:
             titulo_tarefa = resultado[0]
-            id_responsavel = resultado[1]
+            responsavel_id = resultado[1]
+            status_tarefa = resultado[2]
         else:
             raise sqlite3.OperationalError("Erro ao encontrar Tarefa")
-        
-        if status == "CONCLUÍDO":
-            if id_responsavel is None:
-                raise sqlite3.OperationalError("Erro ao encontrar id do responsável")
-            
-            nome_responsavel = cursor_db.execute("""
-                SELECT nome
-                FROM usuarios
-                WHERE id = ?
-                """, (id_responsavel,))
-            nome_responsavel = nome_responsavel.fetchone()
 
-            if nome_responsavel:
-                nome_responsavel = nome_responsavel[0]
-            else:
-                raise sqlite3.OperationalError("Erro ao encontrar usuário")
+        if responsavel_id != usuario_id or status_tarefa != "EM TRATAMENTO":
+            raise PermissionError("Erro ao adicionar observação")
+
+        if status != "CONCLUÍDO":
+            raise ValueError("Valor não Permitido")
+     
+        nome_responsavel = cursor_db.execute("""
+            SELECT nome
+            FROM usuarios
+            WHERE id = ?
+            """, (responsavel_id,))
+        nome_responsavel = nome_responsavel.fetchone()
+
+        if nome_responsavel:
+            nome_responsavel = nome_responsavel[0]
+        else:
+            raise sqlite3.OperationalError("Erro ao encontrar usuário")
                 
-            
-            id_gestor = buscar_id_gestor("GESTOR(A)")
+        id_gestor = buscar_id_gestor("GESTOR(A)")
 
-            mensagem = f"""
-                {titulo_tarefa} Concluído por {nome_responsavel}
-            """
-            data_criacao = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        mensagem = f"""
+            {titulo_tarefa} Concluído por {nome_responsavel}
+        """
+        data_criacao = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         cursor_db.execute("""
             UPDATE tarefas
             SET status = ?
-            WHERE id = ?
-            """, (status, tarefa_id))
+            WHERE id = ? AND responsavel_id = ? AND status = ?
+            """, (status, tarefa_id, responsavel_id,"EM TRATAMENTO"))
         
-        if status == "CONCLUÍDO":
-            criar_notificacao(
-                usuario_id=id_gestor,
-                tarefa_id=tarefa_id,
-                mensagem=mensagem,
-                data_criacao=data_criacao
-            )
+        if cursor_db.rowcount == 0:
+            raise PermissionError("Erro Nenhuma linha alterada")
+                    
+        criar_notificacao(
+            usuario_id=id_gestor,
+            tarefa_id=tarefa_id,
+            mensagem=mensagem,
+            data_criacao=data_criacao
+        )
         conexao.commit()
-    except sqlite3.Error:
+    except (sqlite3.Error, ValueError, PermissionError):
         conexao.rollback()
         raise
 

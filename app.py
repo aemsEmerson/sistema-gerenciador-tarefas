@@ -30,6 +30,14 @@ def gestor_required(func):
         return func(*args, **kwargs)
     return(interna)
 
+def analista_required(func):
+    @wraps(func)
+    def interna(*args, **kwargs):
+        if session['papel'] != 'ANALISTA BACKOFFICE':
+            return abort(403)
+        return func(*args, **kwargs)
+    return(interna)
+
 @app.route("/login", methods=["GET"])
 def formulario_login():
     return render_template("login.html")
@@ -150,6 +158,7 @@ def formulario_nova_tarefa():
 
 @app.route("/tarefas/<int:tarefa_id>/assumir", methods=["POST"])
 @login_required
+@analista_required
 def assumir_tarefa_pagina(tarefa_id):
     responsavel_id = session["usuario_id"]
     responsavel_id = int(responsavel_id)
@@ -159,6 +168,12 @@ def assumir_tarefa_pagina(tarefa_id):
         return redirect(url_for("listar_tarefas_pagina"))
     except sqlite3.Error:
         flash("Não foi possivel Assumir a Tarefa.", "error")
+        return redirect(url_for("listar_tarefas_pagina"))
+    except PermissionError:
+        flash("Acesso não permitido", "error")
+        return redirect(url_for("listar_tarefas_pagina"))
+    except ValueError:
+        flash("Status informado não é permitido", "error")
         return redirect(url_for("listar_tarefas_pagina"))
     
 @app.route("/tarefas/<int:tarefa_id>")
@@ -202,10 +217,12 @@ def detalhes_tarefa_pagina(tarefa_id):
 def mudar_status_pagina(tarefa_id):
     status = request.form.get("status")
     try:
-        mudar_status(tarefa_id, status)
+        mudar_status(tarefa_id, status, session['usuario_id'])
         flash("Tarefa Concluída com Sucesso", "success")
     except sqlite3.Error:
         flash("Não foi possivel Concluir a Tarefa.", "error")
+    except PermissionError:
+        flash("Acesso não permitido", "error")
         
     return redirect(url_for("listar_tarefas_pagina"))
     
