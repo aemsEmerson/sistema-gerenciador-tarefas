@@ -213,7 +213,8 @@ def assumir_tarefa(tarefa_id, responsavel_id):
         """, (responsavel_id, "EM TRATAMENTO", tarefa_id, "PENDENTE"))
 
         if cursor_db.rowcount == 0:
-            raise PermissionError("Erro Nenhuma linha alterada")
+            raise PermissionError("Erro nenhuma alteração foi feita no banco")
+
                             
         id_gestor = buscar_id_gestor("GESTOR(A)")
         mensagem = f"""{nome_responsavel}
@@ -288,12 +289,12 @@ def listar_historico(usuario_id, papel):
         """, ('CONCLUÍDO', usuario_id)).fetchall()
     return historico_tarefas
 
-def listar_notificacao():
+def listar_notificacao(usuario_id):
     resultado_notificacao = cursor_db.execute("""
         SELECT * 
         FROM notificacoes
-        WHERE lida = ?
-    """, (0,)).fetchall()
+        WHERE lida = ? AND usuario_id = ?
+    """, (0, usuario_id)).fetchall()
     return resultado_notificacao
 
 def listar_observacao():
@@ -364,8 +365,8 @@ def mudar_status(tarefa_id, status, usuario_id):
             """, (status, tarefa_id, responsavel_id,"EM TRATAMENTO"))
         
         if cursor_db.rowcount == 0:
-            raise PermissionError("Erro Nenhuma linha alterada")
-                    
+            raise PermissionError("Erro nenhuma alteração foi feita no banco")
+            
         criar_notificacao(
             usuario_id=id_gestor,
             tarefa_id=tarefa_id,
@@ -447,15 +448,19 @@ def adicionar_observacao(
         conexao.rollback()
         raise
 
-def atualizar_notificacao(notificacao_id, lida):
-    cursor_db.execute("""
-        UPDATE notificacoes
-        SET lida = ?
-        WHERE id = ?
-    """, (lida, notificacao_id))
-    conexao.commit()
-
-
+def atualizar_notificacao(notificacao_id, lida, usuario_id):
+    try:
+        cursor_db.execute("""
+            UPDATE notificacoes
+            SET lida = ?
+            WHERE id = ? AND usuario_id = ?
+        """, (lida, notificacao_id, usuario_id))
+        if cursor_db.rowcount == 0:
+            raise PermissionError("Erro nenhuma alteração foi feita no banco")
+        conexao.commit()
+    except (sqlite3.Error, PermissionError):
+        conexao.rollback()
+        raise
 if __name__ == "__main__":
    
     conexao.commit()

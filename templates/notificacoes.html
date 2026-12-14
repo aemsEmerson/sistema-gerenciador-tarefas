@@ -6,6 +6,13 @@
     <title>Notificações</title>
 </head>
 <body>
+
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensagem in mensagens %}
+            <p class="{{ categoria }}">{{ mensagem }}</p>
+        {% endfor %}
+    {% endwith %}
+    
     {% for notificacao in notificacoes %}
     <div>
         <p> {{ notificacao["mensagem"]}} </p>

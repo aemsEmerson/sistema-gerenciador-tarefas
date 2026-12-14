@@ -267,33 +267,27 @@ def criar_observacao():
 @login_required
 @gestor_required
 def listar_notificacoes_pagina():
-    notificacao = listar_notificacao()
+    notificacao = listar_notificacao(session["usuario_id"])
     return render_template("notificacoes.html", notificacoes = notificacao)
-
-@app.route("/notificacoes/nova", methods=["POST"])
-@login_required
-def criar_notificacao_pagina():
-    usuario_id = int(request.form.get("usuario_id"))
-    tarefa_id = int(request.form.get("tarefa_id"))
-    mensagem = request.form.get("mensagem")
-    data_criacao = request.form.get("data_criacao")
-
-    criar_notificacao(usuario_id=usuario_id,
-                      tarefa_id=tarefa_id,
-                      mensagem=mensagem,
-                      data_criacao=data_criacao)
-    return "Notificação Criada"
 
 @app.route("/notificacoes/atualizar", methods=["POST"])
 @login_required
 @gestor_required
 def atualizar_notificacao_pagina():
-    notificacao_id = int(request.form.get("notificacao_id"))
-    lida = int(request.form.get("lida"))
-    atualizar_notificacao(lida=lida,
-                          notificacao_id=notificacao_id)
-    return redirect(url_for("listar_notificacoes_pagina"))
-
+    try:
+        notificacao_id = int(request.form.get("notificacao_id"))
+        lida = int(request.form.get("lida"))
+        atualizar_notificacao(
+            lida=lida,
+            notificacao_id=notificacao_id,
+            usuario_id=session['usuario_id'])
+        return redirect(url_for("listar_notificacoes_pagina"))
+    except PermissionError:
+        flash("Não foi possível atualizar a notificação", 'error')
+        return redirect(url_for("listar_notificacoes_pagina"))
+    except sqlite3.Error:
+        flash("Não foi possível atualizar a notificação", "error")
+        return redirect(url_for("listar_notificacoes_pagina"))
 
 if __name__ == "__main__":
     app.run(debug=True)
