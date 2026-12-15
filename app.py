@@ -1,7 +1,7 @@
 import sqlite3 ,os
 from flask import Flask, request, render_template, redirect, url_for, session, abort, flash
 from werkzeug.security import check_password_hash
-from main import buscar_id_gestor, buscar_usuario_id, buscar_usuario_papel, buscar_usuario_login, validar_observacao, criar_tarefas, assumir_tarefa, listar_tarefas, detalhes_tarefas,listar_historico, listar_notificacao, listar_observacao, listar_observacao_tarefa, mudar_status, adicionar_observacao, criar_notificacao, atualizar_notificacao
+from main import buscar_id_gestor, buscar_usuario_id, buscar_usuario_por_id, buscar_usuario_papel, buscar_usuario_login, validar_observacao, criar_tarefas, assumir_tarefa, listar_tarefas, detalhes_tarefas,listar_historico, listar_notificacao, listar_observacao, listar_observacao_tarefa, mudar_status, adicionar_observacao, criar_notificacao, atualizar_notificacao
 from datetime import datetime
 from functools import wraps
 from dotenv import load_dotenv
@@ -91,6 +91,7 @@ def historico_pagina():
         "historico.html",
         historico=historico_tarefas_pagina
     )
+
 @app.route("/tarefas/nova", methods=["POST"])
 @login_required
 @gestor_required
@@ -113,11 +114,14 @@ def criar_tarefas_pagina():
     elif not responsavel_id.isdigit():
         flash("O Responsável deve possuir um ID numérico válido", "error")
         return redirect(url_for("formulario_nova_tarefa"))
-    elif not buscar_usuario_id(responsavel_id):
-        flash("Usuário selecionado não existe", "error")
-        return redirect(url_for("formulario_nova_tarefa"))
     else:
         responsavel_id = int(responsavel_id)
+
+    if responsavel_id is not None:
+        usuario = buscar_usuario_por_id(responsavel_id)
+        if usuario is None or usuario[2] != "ANALISTA BACKOFFICE":
+            flash("Responsável inválido. Selecione um analista","error")
+            return redirect(url_for("formulario_nova_tarefa"))
 
     if responsavel_id is None:
         status = "PENDENTE"
@@ -235,33 +239,39 @@ def listar_observacoes_pagina():
 @app.route("/observacoes/nova", methods=["POST"])
 @login_required
 def criar_observacao():
-    observacao = (request.form.get("observacao") or "").strip()
-    usuario_id = session["usuario_id"]
-    tarefa_id = int(request.form.get("tarefa_id"))
-    data_criacao = datetime.now().strftime("%Y-%m-%d")
-    origem = request.form.get("origem")
+    try:
+        observacao = (request.form.get("observacao") or "").strip()
+        usuario_id = session["usuario_id"]
+        tarefa_id = request.form.get("tarefa_id") or ""
+        data_criacao = datetime.now().strftime("%Y-%m-%d")
+        origem = request.form.get("origem")
 
-    if not observacao:
-        flash("Erro ao criar Observação campo Vazio", "error")
-        return voltar_origem(origem, tarefa_id)
-
-    validar_usuario_obs = validar_observacao(tarefa_id)
-    if validar_usuario_obs is not None:
-        id_tarefa, responsavel_id, status = validar_usuario_obs 
-    else:
-        flash("Erro não foi possivel criar observação", "error")
-        return voltar_origem(origem, tarefa_id)
-
-    if  responsavel_id == usuario_id and status == 'EM TRATAMENTO':
-        adicionar_observacao(observacao=observacao,
+        if tarefa_id.isdigit():
+            tarefa_id = int(tarefa_id)
+        else:
+            flash("O identificador da Tarefa é inválido", "error")
+            return voltar_origem(origem, None)
+        
+        if not observacao:
+            flash("Erro ao criar Observação campo Vazio", "error")
+            return voltar_origem(origem, tarefa_id)
+        
+        adicionar_observacao(
+            observacao=observacao,
             usuario_id=usuario_id,
             tarefa_id=tarefa_id,
-            data_criacao=data_criacao
-            )
-        flash("Observação Criada com Sucesso!!!", "success")
-    else:
-        flash("Erro não foi possivel criar observação", "error")
+            data_criacao=data_criacao)
+        flash("Observaçao Criada com Sucesso!", "success")
+
+    except sqlite3.Error:
+        flash("Não foi possível salvar a observação. Tente novamente.", "error")
+    except PermissionError:
+        flash("Você não tem permissão para adicionar observações nesta tarefa.", "error")
+    except ValueError:
+        flash("Não foi possível adicionar a observação. Verifique se a tarefa existe.", "error")
+    
     return voltar_origem(origem, tarefa_id)
+
 
 @app.route("/notificacoes")
 @login_required

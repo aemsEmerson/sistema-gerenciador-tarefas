@@ -90,13 +90,25 @@ def buscar_usuario_id(usuario_id):
         SELECT id
         FROM usuarios
         WHERE id = ?
-    """, (usuario_id))
+    """, (usuario_id,))
     resultado = resultado.fetchone()
 
     if resultado:
         return resultado[0]
     else:
         return None
+    
+def buscar_usuario_por_id(usuario_id):
+    resultado = cursor_db.execute("""
+            SELECT id, nome, papel
+            FROM usuarios
+            WHERE id = ?
+        """, (usuario_id,))
+    resultado = resultado.fetchone()
+    if resultado:
+            return resultado
+    else:
+            return None
 
 def buscar_usuario_papel(papel):
     resultado = cursor_db.execute("""
