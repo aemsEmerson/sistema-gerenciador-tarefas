@@ -1,7 +1,7 @@
 import sqlite3 ,os
 from flask import Flask, request, render_template, redirect, url_for, session, abort, flash
 from werkzeug.security import check_password_hash
-from main import buscar_id_gestor, buscar_usuario_id, buscar_usuario_por_id, buscar_usuario_papel, buscar_usuario_login, validar_observacao, criar_tarefas, assumir_tarefa, listar_tarefas, detalhes_tarefas,listar_historico, listar_notificacao, listar_observacao, listar_observacao_tarefa, mudar_status, adicionar_observacao, criar_notificacao, atualizar_notificacao
+from main import cursor_db, buscar_id_gestor, buscar_usuario_id, buscar_usuario_por_id, buscar_usuario_papel, buscar_usuario_login, validar_observacao, criar_tarefas, assumir_tarefa, listar_tarefas, detalhes_tarefas,listar_historico, listar_notificacao, listar_observacao, listar_observacao_tarefa, mudar_status, adicionar_observacao, criar_notificacao, atualizar_notificacao
 from datetime import datetime
 from functools import wraps
 from dotenv import load_dotenv
@@ -118,7 +118,7 @@ def criar_tarefas_pagina():
         responsavel_id = int(responsavel_id)
 
     if responsavel_id is not None:
-        usuario = buscar_usuario_por_id(responsavel_id)
+        usuario = buscar_usuario_por_id(responsavel_id, cursor_db)
         if usuario is None or usuario[2] != "ANALISTA BACKOFFICE":
             flash("Responsável inválido. Selecione um analista","error")
             return redirect(url_for("formulario_nova_tarefa"))

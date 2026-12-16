@@ -98,7 +98,7 @@ def buscar_usuario_id(usuario_id):
     else:
         return None
     
-def buscar_usuario_por_id(usuario_id):
+def buscar_usuario_por_id(usuario_id, cursor_db):
     resultado = cursor_db.execute("""
             SELECT id, nome, papel
             FROM usuarios
